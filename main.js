@@ -1,105 +1,75 @@
-/* ==========
-   Mobile Nav
-========== */
+/* Mobile nav */
 const hamburger = document.getElementById("hamburger");
 const navLinks = document.getElementById("navLinks");
-hamburger.addEventListener("click", () => {
-	navLinks.classList.toggle("open");
+function setMenu(open) {
+	navLinks.classList.toggle("open", open);
+	hamburger.setAttribute("aria-expanded", open);
+}
+hamburger.addEventListener("click", () => setMenu(!navLinks.classList.contains("open")));
+navLinks.addEventListener("click", (e) => {
+	if (e.target.closest("a")) setMenu(false);
+});
+document.addEventListener("keydown", (e) => {
+	if (e.key === "Escape") setMenu(false);
 });
 
-/* ==========
-   Typing Animation (purple/blue theme vibes)
-========== */
+/* Typing animation */
 const typing = document.querySelector(".typing");
 const phrases = ["Frontend Developer", "Virtual Assistant", "Tech Enthusiast"];
-let pi = 0,
-	pj = 0,
-	deleting = false;
-
+let phrase = 0, length = 0, deleting = false;
 function type() {
-	const current = phrases[pi];
-	typing.textContent = current.slice(0, pj);
-
-	if (!deleting && pj < current.length) {
-		pj++;
-		setTimeout(type, 140);
-	} else if (deleting && pj > 0) {
-		pj--;
-		setTimeout(type, 90);
+	const current = phrases[phrase];
+	typing.textContent = current.slice(0, length);
+	let delay = deleting ? 60 : 110;
+	if (!deleting && length === current.length) {
+		deleting = true;
+		delay = 1400;
+	} else if (deleting && length === 0) {
+		deleting = false;
+		phrase = (phrase + 1) % phrases.length;
+		delay = 400;
 	} else {
-		deleting = !deleting;
-		if (!deleting) pi = (pi + 1) % phrases.length;
-		setTimeout(type, 900);
+		length += deleting ? -1 : 1;
 	}
+	setTimeout(type, delay);
 }
-type();
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+	typing.textContent = phrases.slice(0, 2).join(" and ");
+} else {
+	type();
+}
 
-/* ==========
-   Read More
-========== */
+/* Read more */
 const readMoreBtn = document.getElementById("readMoreBtn");
 const moreText = document.getElementById("more");
-
 readMoreBtn.addEventListener("click", () => {
 	const hidden = moreText.classList.toggle("hidden");
 	readMoreBtn.textContent = hidden ? "Read More" : "Read Less";
+	readMoreBtn.setAttribute("aria-expanded", !hidden);
 });
 
-// ===== SLIDE-IN PROJECT CARDS (horizontal) =====
-// ===== SLIDE-IN PROJECT CARDS =====
-const projectCards = document.querySelectorAll(".project-card");
-const observer = new IntersectionObserver(
-	(entries) => {
-		entries.forEach((entry, index) => {
-			if (entry.isIntersecting) {
-				setTimeout(() => {
-					entry.target.classList.add("show");
-				}, index * 150);
-				observer.unobserve(entry.target);
-			}
-		});
-	},
-	{ threshold: 0.3 }
-);
-projectCards.forEach((card) => observer.observe(card));
-
-const projectScroll = document.querySelector(".project-scroll");
+/* Project carousel */
+const track = document.querySelector(".project-scroll");
 const leftBtn = document.querySelector(".carousel-btn.left");
 const rightBtn = document.querySelector(".carousel-btn.right");
-
-// Function to update button states
 function updateButtons() {
-	const scrollLeft = projectScroll.scrollLeft;
-	const maxScroll = projectScroll.scrollWidth - projectScroll.clientWidth;
-
-	leftBtn.disabled = scrollLeft <= 0;
-	rightBtn.disabled = scrollLeft >= maxScroll - 1; // small tolerance
+	leftBtn.disabled = track.scrollLeft <= 4;
+	rightBtn.disabled = track.scrollLeft >= track.scrollWidth - track.clientWidth - 4;
 }
-
-// Initial check
+function slide(direction) {
+	const step = track.querySelector(".project-card").offsetWidth + 22;
+	track.scrollBy({ left: direction * step, behavior: "smooth" });
+}
+leftBtn.addEventListener("click", () => slide(-1));
+rightBtn.addEventListener("click", () => slide(1));
+track.addEventListener("scroll", updateButtons);
+window.addEventListener("resize", updateButtons);
+window.addEventListener("load", updateButtons);
 updateButtons();
 
-// Scroll on button click
-rightBtn.addEventListener("click", () => {
-	projectScroll.scrollBy({ left: 320, behavior: "smooth" });
-	setTimeout(updateButtons, 400); // delay for smooth scroll
-});
-
-leftBtn.addEventListener("click", () => {
-	projectScroll.scrollBy({ left: -320, behavior: "smooth" });
-	setTimeout(updateButtons, 400);
-});
-
-// Update on manual scroll (drag/trackpad)
-projectScroll.addEventListener("scroll", updateButtons);
-
-/* ==========
-   Scroll To Top
-========== */
+/* Scroll to top */
 const scrollTopBtn = document.getElementById("scrollTopBtn");
 window.addEventListener("scroll", () => {
 	scrollTopBtn.style.display = window.scrollY > 240 ? "grid" : "none";
 });
-scrollTopBtn.addEventListener("click", () => {
-	window.scrollTo({ top: 0, behavior: "smooth" });
-});
+scrollTopBtn.addEventListener("click", () => window.scrollTo({ top: 0 }));
